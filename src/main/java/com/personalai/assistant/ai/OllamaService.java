@@ -1,18 +1,24 @@
+
 package com.personalai.assistant.ai;
 
-
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
 import java.util.Map;
 
 @Service
+@ConditionalOnProperty(
+        name = "ai.provider",
+        havingValue = "ollama",
+        matchIfMissing = true
+)
 public class OllamaService implements AiProvider {
 
-    private  final RestClient restClient;
+    private final RestClient restClient;
 
-    public OllamaService(){
-        this.restClient =   RestClient.builder()
+    public OllamaService() {
+        this.restClient = RestClient.builder()
                 .baseUrl("http://localhost:11434")
                 .build();
     }
@@ -40,5 +46,4 @@ public class OllamaService implements AiProvider {
 
         return String.valueOf(response.get("response"));
     }
-
 }
