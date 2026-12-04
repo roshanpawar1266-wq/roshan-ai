@@ -66,6 +66,14 @@ public class GeminiService implements AiProvider {
 
                 int status = ex.getStatusCode().value();
 
+                // Log actual API error for debugging.
+                // Never log the API key or Authorization headers.
+                System.err.println("Gemini HTTP Status: " + status);
+                System.err.println(
+                        "Gemini Error Response: " +
+                                ex.getResponseBodyAsString()
+                );
+
                 boolean retryable =
                         status == 429 ||
                                 status == 500 ||
@@ -75,7 +83,8 @@ public class GeminiService implements AiProvider {
 
                 if (!retryable || attempt == 3) {
                     throw new IllegalStateException(
-                            "Gemini is temporarily unavailable. Please try again shortly.",
+                            "Gemini API request failed with HTTP " + status +
+                                    ". Check backend logs for details.",
                             ex
                     );
                 }
@@ -91,6 +100,7 @@ public class GeminiService implements AiProvider {
                 try {
                     Thread.sleep(waitTime);
                 } catch (InterruptedException interruptedException) {
+
                     Thread.currentThread().interrupt();
 
                     throw new IllegalStateException(
@@ -117,6 +127,13 @@ public class GeminiService implements AiProvider {
 
         Map<?, ?> candidate = (Map<?, ?>) candidates.get(0);
         Map<?, ?> content = (Map<?, ?>) candidate.get("content");
+
+        if (content == null) {
+            throw new IllegalStateException(
+                    "Gemini response content is missing."
+            );
+        }
+
         List<?> parts = (List<?>) content.get("parts");
 
         if (parts == null || parts.isEmpty()) {
@@ -126,7 +143,16 @@ public class GeminiService implements AiProvider {
         }
 
         Map<?, ?> firstPart = (Map<?, ?>) parts.get(0);
+        Object text = firstPart.get("text");
 
-        return String.valueOf(firstPart.get("text"));
+        if (text == null) {
+            throw new IllegalStateException(
+                    "Gemini response text is missing."
+            );
+        }
+
+        return String.valueOf(text);
     }
 }
+
+
